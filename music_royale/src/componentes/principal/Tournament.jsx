@@ -1,80 +1,187 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import VideoBattle from '../torneo/VideoBattle.jsx';
-import { fetchPlaylistVideos, extractPlaylistId } from '../utils/youtube.js';
+import CardTabs from './CardTabs.jsx';
+import { fetchPlaylistVideos, fetchPlaylistTitle, extractPlaylistId } from '../utils/youtube.js';
+import { buildPositionRounds, buildRandomRounds } from '../utils/rounds.js';
 import './Tournament.css';
 import { useTournament } from '../contextos/TournamentContext.jsx';
 
 const Tournament = ({ playlists }) => {
   const {
-    position, scores, videosByPlaylist,
-    activateIndex, updateScores, updateVideos, advancePosition, goHome, goBackPosition
+    settings, names, rounds, roundIndex, votes, scores,
+    activateIndex, hoverIndex, startTournament, vote, next, back, goTo, goHome,
   } = useTournament();
 
-  const years = [2022, 2023, 2024, 2025];
+  const [error, setError] = useState(null);
+  const [notice, setNotice] = useState(null);
+  const [jump, setJump] = useState('');
+  const [jumpError, setJumpError] = useState('');
+  const [tab, setTab] = useState({ round: null, index: 0 }); // pestaña elegida (por enfrentamiento)
   const apiKey = import.meta.env.VITE_YOUTUBE_API_KEY;
 
   useEffect(() => {
-    const loadPlaylists = async () => {
-      const allVideos = [];
-      for (let pl of playlists) {
-        const playlistId = extractPlaylistId(pl);
-        const vids = await fetchPlaylistVideos(playlistId, apiKey);
-        allVideos.push(vids);
-      }
-      updateVideos(allVideos);
-    };
-    loadPlaylists();
-  }, [playlists]);
+    let cancelled = false;
 
-  const handleVote = (index) => {
-    updateScores(index);
-    advancePosition();
+    const load = async () => {
+      const infos = await Promise.all(
+        playlists.map(async (pl, i) => {
+          const id = extractPlaylistId(pl.url);
+          const [videos, title] = await Promise.all([
+            fetchPlaylistVideos(id, apiKey),
+            pl.name ? Promise.resolve(null) : fetchPlaylistTitle(id, apiKey),
+          ]);
+          return { videos, name: pl.name || title || `Playlist ${i + 1}` };
+        })
+      );
+      if (cancelled) return;
+
+      const emptyIndex = infos.findIndex((info) => info.videos.length === 0);
+      if (emptyIndex !== -1) {
+        setError(`No se pudieron cargar canciones de "${infos[emptyIndex].name}". ¿Es privada o la URL es incorrecta?`);
+        return;
+      }
+
+      // Si dos playlists tienen el mismo nombre, las diferenciamos
+      const rawNames = infos.map((info) => info.name);
+      const finalNames = rawNames.map((n, i) => (rawNames.indexOf(n) !== i ? `${n} (${i + 1})` : n));
+
+      const videosByPlaylist = infos.map((info) => info.videos);
+      let newRounds;
+
+      if (settings.mode === 'random') {
+        newRounds = buildRandomRounds(videosByPlaylist, settings.matches);
+        if (newRounds.length > 0 && newRounds.length < settings.matches) {
+          setNotice(`Solo ${newRounds.length} enfrentamientos sin repetir (pediste ${settings.matches}).`);
+        }
+      } else {
+        newRounds = buildPositionRounds(videosByPlaylist);
+      }
+
+      if (newRounds.length === 0) {
+        setError('No hay canciones suficientes para crear enfrentamientos.');
+        return;
+      }
+
+      startTournament({ names: finalNames, videosByPlaylist, rounds: newRounds });
+    };
+
+    load();
+    return () => { cancelled = true; };
+  }, [playlists, settings, apiKey, startTournament]);
+
+  if (error) {
+    return (
+      <div className="tournament status-box">
+        <p>{error}</p>
+        <button className="btn-primary" onClick={goHome}>Volver</button>
+      </div>
+    );
+  }
+
+  if (roundIndex === null) {
+    return (
+      <div className="tournament status-box">
+        <div className="spinner" />
+        <p>Cargando playlists...</p>
+      </div>
+    );
+  }
+
+  const round = rounds[roundIndex];
+  const progress = (roundIndex / rounds.length) * 100;
+  const numbers = rounds.map((r) => r.number);
+  const minNumber = Math.min(...numbers);
+  const maxNumber = Math.max(...numbers);
+  const jumpLabel = settings.mode === 'random' ? 'Ir al enfrentamiento' : 'Ir a la posición';
+
+  // En pantallas estrechas solo se ve una playlist a la vez; en cada enfrentamiento se empieza por la primera
+  const selected = tab.round === roundIndex ? tab.index : 0;
+  const selectTab = (index) => {
+    setTab({ round: roundIndex, index });
+    activateIndex(index);
   };
 
-  if (position === null) return <div className="tournament">Cargando playlists...</div>;
+  const handleJump = (e) => {
+    e.preventDefault();
+    if (goTo(Number(jump))) {
+      setJump('');
+      setJumpError('');
+    } else {
+      setJumpError(`No existe (de ${minNumber} a ${maxNumber}).`);
+    }
+  };
 
   return (
     <div className="tournament">
-      <button className="home-btn" onClick={
-        () => goHome()
-      }>
-        <img src="https://cdn-icons-png.flaticon.com/512/25/25694.png" alt="Inicio" />
-      </button>
-      <h2>Posición #{position}</h2>
-      <div className="battle-grid">
-        {videosByPlaylist.map((videos, index) => {
-          const videoId = videos[position - 1];
-          return (
-            <div
-              key={index}
-              className="battle-item"
-              onMouseEnter={() => activateIndex(index)}
-            >
-              <h3>{years[index]}</h3>
-              {videoId ? (
-                <>
-                    <VideoBattle videoId={videoId} index={index} />
-                    <button onClick={() => handleVote(index)}>Votar {years[index]}</button>
-                    <div className="vote-counter">
-                    Votos: {scores[index]}
-                    </div>
-                </>
-                ) : (
-                <div className="empty-slot">Sin canción</div>
-                )}
-            </div>
-          );
-        })}
-      </div>
-      <div className="nav-buttons">
-        <button className="arrow-btn" onClick={() => goBackPosition()}>
-          <img src="https://cdn-icons-png.flaticon.com/512/318/318477.png" alt="Atrás" />
-        </button>
-        <button className="arrow-btn" onClick={() => advancePosition()}>
-          <img src="https://cdn-icons-png.flaticon.com/512/318/318476.png" alt="Siguiente" />
-        </button>
+      <div className="topbar">
+        <button className="home-btn" onClick={goHome}>← Inicio</button>
+        <div className="round-title">
+          <h2>{round.label}</h2>
+          <span className="round-counter">{roundIndex + 1} / {rounds.length}</span>
+        </div>
+        <span className="notice">{notice}</span>
       </div>
 
+      <div className="progress"><div className="progress-fill" style={{ width: `${progress}%` }} /></div>
+
+      <CardTabs
+        items={round.songs.map((_, index) => ({ idx: index, label: names[index] }))}
+        selected={selected}
+        onSelect={selectTab}
+      />
+
+      <div className="battle-grid tabbed" data-count={round.songs.length}>
+        {round.songs.map((song, index) => (
+          <div key={index} className={`battle-cell${selected === index ? ' is-selected' : ''}`}>
+            <div
+              data-idx={index}
+              className={`battle-item${votes[roundIndex] === index ? ' voted' : ''}`}
+              onMouseEnter={() => hoverIndex(index)}
+            >
+              <h3>{names[index]}</h3>
+              {song ? (
+                <>
+                  <VideoBattle videoId={song.id} index={index} />
+                  <div className="card-footer">
+                    <button className="vote-btn" onClick={() => vote(index)}>Votar</button>
+                    <span className="vote-counter">Votos: {scores[index]}</span>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div className="empty-slot">Sin canción</div>
+                  <div className="card-footer">
+                    <span className="vote-counter">Votos: {scores[index]}</span>
+                  </div>
+                </>
+              )}
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <div className="bottombar">
+        <div className="nav-buttons">
+          <button className="btn-secondary" onClick={back} disabled={roundIndex === 0}>◀ Anterior</button>
+          <button className="btn-secondary" onClick={() => vote(null)}>NS/NC</button>
+          <button className="btn-secondary" onClick={next}>Saltar ▶</button>
+        </div>
+
+        <form className="jump-form" onSubmit={handleJump}>
+          <label htmlFor="jump">{jumpLabel}</label>
+          <input
+            id="jump"
+            type="number"
+            min={minNumber}
+            max={maxNumber}
+            value={jump}
+            onChange={(e) => setJump(e.target.value)}
+            placeholder={`${minNumber}-${maxNumber}`}
+          />
+          <button type="submit" className="btn-secondary" disabled={jump === ''}>Ir</button>
+          {jumpError && <span className="jump-error">{jumpError}</span>}
+        </form>
+      </div>
     </div>
   );
 };

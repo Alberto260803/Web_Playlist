@@ -1,112 +1,301 @@
+/* ---------- Pantalla del torneo: ocupa toda la ventana, sin scroll ---------- */
 .tournament {
-  text-align: center;
-  font-family: 'Segoe UI', sans-serif;
-  color: #fff;
-  width: 100%;
-  max-width: 1400px;
-  margin: 0 auto;
-  padding-bottom: 40px; /* para que nunca se corte el botón */
-  position: relative;   /* 👈 añadido para que el botón se posicione dentro */
-}
-
-.tournament h2 {
-  margin-bottom: 20px;
-  font-size: 2rem;
-}
-
-/* 4 videos en 2x2 */
-.battle-grid {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 25px;
-  width: 100%;
-}
-
-.battle-item {
-  background: #1e1e1e;
-  border-radius: 10px;
-  overflow: hidden;
-  box-shadow: 0 6px 16px rgba(0,0,0,0.3);
+  flex: 1;
+  min-height: 0;
   display: flex;
   flex-direction: column;
-}
-
-.battle-item h3 {
-  background: #ff4757;
-  color: #fff;
-  padding: 10px;
-  font-size: 1.5rem;
-  margin: 0;
-}
-
-.battle-item button {
-  background: #2ed573;
-  border: none;
-  color: #fff;
-  padding: 10px;
-  font-size: 1.1rem;
-  margin: 10px;
-  border-radius: 6px;
-  cursor: pointer;
-}
-
-.battle-item button:hover {
-  background: #1eae60;
-}
-
-.vote-counter {
-  font-weight: bold;
-  margin-bottom: 10px;
-}
-
-/* Bloques sin vídeo con altura fija */
-.empty-slot {
+  gap: 10px;
   width: 100%;
-  height: 330px;
-  background: #000;
+  max-width: 1500px;
+  margin: 0 auto;
+  padding: 14px 20px 16px;
+  color: var(--text);
+}
+
+.status-box {
+  justify-content: center;
+  align-items: center;
+  gap: 16px;
+  color: var(--muted);
+  text-align: center;
+}
+
+.spinner {
+  width: 36px;
+  height: 36px;
+  border: 3px solid var(--surface-2);
+  border-top-color: var(--text);
+  border-radius: 50%;
+  animation: spin 0.9s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ---------- Barra superior ---------- */
+.topbar {
+  flex-shrink: 0;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 12px;
+}
+.topbar .home-btn { position: static; justify-self: start; white-space: nowrap; }
+
+.round-title { display: flex; align-items: baseline; gap: 12px; }
+.round-title h2 { font-size: 1.35rem; font-weight: 600; }
+.round-counter { color: var(--muted); font-size: 0.9rem; }
+
+.notice {
+  justify-self: end;
+  color: var(--gold);
+  font-size: 0.8rem;
+  text-align: right;
+}
+
+.progress {
+  flex-shrink: 0;
+  height: 3px;
+  background: var(--surface-2);
+  border-radius: 999px;
+  overflow: hidden;
+}
+.progress-fill { height: 100%; background: var(--text); transition: width 0.3s ease; }
+
+/* ---------- Rejilla ----------
+   Cada celda (.battle-cell) es un "contenedor": la tarjeta de dentro (.battle-item)
+   se calcula sola para ser lo más grande posible con el vídeo en 16:9 SIN salirse de la celda.
+   No hay números mágicos: cabecera y pie tienen altura fija y la cuenta es exacta. */
+.battle-grid {
+  --head-h: 36px;                 /* altura de la cabecera (nombre) */
+  --foot-h: 52px;                 /* altura del pie (votar) */
+  --chrome: calc(var(--head-h) + var(--foot-h) + 4px); /* + bordes de la tarjeta */
+
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+}
+
+.battle-grid[data-count='1'],
+.battle-grid[data-count='2'] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: minmax(0, 1fr);
+}
+.battle-grid[data-count='3'] {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-rows: minmax(0, 1fr);
+}
+.battle-grid[data-count='4'] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+/* 5 y 6: 3 columnas x 2 filas (el valor por defecto) */
+
+.battle-cell {
+  min-width: 0;
+  min-height: 0;
+  container-type: size;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 1.4rem;
-  color: #ccc;
+}
+
+/* Las tarjetas se acercan entre sí hacia el centro de la rejilla (si no, en pantallas
+   anchas quedarían muy separadas) */
+.battle-grid[data-count='1'] .battle-cell:nth-child(odd),
+.battle-grid[data-count='2'] .battle-cell:nth-child(odd),
+.battle-grid[data-count='4'] .battle-cell:nth-child(odd) { justify-content: flex-end; }
+
+.battle-grid[data-count='1'] .battle-cell:nth-child(even),
+.battle-grid[data-count='2'] .battle-cell:nth-child(even),
+.battle-grid[data-count='4'] .battle-cell:nth-child(even) { justify-content: flex-start; }
+
+.battle-grid[data-count='3'] .battle-cell:nth-child(3n + 1),
+.battle-grid[data-count='5'] .battle-cell:nth-child(3n + 1),
+.battle-grid[data-count='6'] .battle-cell:nth-child(3n + 1) { justify-content: flex-end; }
+
+.battle-grid[data-count='3'] .battle-cell:nth-child(3n),
+.battle-grid[data-count='5'] .battle-cell:nth-child(3n),
+.battle-grid[data-count='6'] .battle-cell:nth-child(3n) { justify-content: flex-start; }
+
+/* Con 2 filas: la de arriba pegada hacia abajo y la de abajo hacia arriba */
+.battle-grid[data-count='4'] .battle-cell:nth-child(-n + 2),
+.battle-grid[data-count='5'] .battle-cell:nth-child(-n + 3),
+.battle-grid[data-count='6'] .battle-cell:nth-child(-n + 3) { align-items: flex-end; }
+
+.battle-grid[data-count='4'] .battle-cell:nth-child(n + 3),
+.battle-grid[data-count='5'] .battle-cell:nth-child(n + 4),
+.battle-grid[data-count='6'] .battle-cell:nth-child(n + 4) { align-items: flex-start; }
+
+/* ---------- Tarjeta ---------- */
+.battle-item {
+  width: min(100cqw, calc((100cqh - var(--chrome)) * 16 / 9));
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  border: 2px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  transition: border-color 0.2s ease;
+}
+.battle-item:hover { border-color: var(--pl); }
+.battle-item.voted { border-color: var(--green); }
+
+.battle-item h3 {
+  flex-shrink: 0;
+  height: var(--head-h);
+  line-height: var(--head-h);
+  padding: 0 12px;
+  background: var(--pl);
+  color: #fff;
+  font-size: 1rem;
+  font-weight: 600;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.card-footer {
+  flex-shrink: 0;
+  height: var(--foot-h);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 12px;
+}
+
+.vote-btn {
+  flex: 1;
+  height: 36px;
+  background: var(--green);
+  border: none;
+  color: #fff;
+  padding: 0 16px;
+  font-size: 0.95rem;
+  font-weight: 600;
+  border-radius: 6px;
+  transition: filter 0.15s ease;
+}
+.vote-btn:hover { filter: brightness(1.12); }
+
+.vote-counter { color: var(--muted); font-size: 0.85rem; white-space: nowrap; }
+
+.empty-slot {
+  flex-shrink: 0;
+  width: 100%;
+  min-height: 0;
+  aspect-ratio: 16 / 9;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #000;
+  color: var(--muted);
   font-style: italic;
 }
 
-.nav-buttons {
-  margin-top: 30px;
+/* ---------- Barra inferior ---------- */
+.bottombar {
+  flex-shrink: 0;
   display: flex;
+  flex-wrap: wrap;
   justify-content: center;
-  gap: 30px; /* separación entre flechas */
+  align-items: center;
+  gap: 12px 32px;
 }
 
-.arrow-btn {
-  background: none;
-  border: none;
-  cursor: pointer;
+.nav-buttons { display: flex; gap: 10px; }
+
+.jump-form {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 0.9rem;
 }
 
-.arrow-btn img {
-  width: 50px;
-  height: 50px;
-  filter: invert(1); /* 👈 hace la flecha blanca para que contraste con fondo oscuro */
-  transition: transform 0.2s ease;
+.jump-form input {
+  width: 90px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.9rem;
+  outline: none;
+}
+.jump-form input:focus { border-color: var(--muted); }
+
+.jump-error { color: #e5877f; font-size: 0.85rem; }
+
+/* ---------- Pestañas (solo se ven en pantallas estrechas) ---------- */
+.tabs { display: none; flex-shrink: 0; gap: 6px; }
+
+.tab {
+  flex: 1;
+  min-width: 0;
+  height: 38px;
+  padding: 0 6px;
+  background: var(--surface);
+  color: var(--muted);
+  border: 1px solid var(--border);
+  border-bottom: 3px solid var(--pl);
+  border-radius: 6px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tab.selected { background: var(--pl); border-color: var(--pl); color: #fff; }
+
+.notice:empty { display: none; }
+
+/* ---------- Pantallas estrechas o bajas (móvil vertical, móvil apaisado, ventana pequeña) ----------
+   Una sola playlist visible a la vez, elegida con las pestañas. Todas las tarjetas
+   se apilan en la misma celda, así que todas miden exactamente lo mismo y no hay scroll. */
+@media (max-width: 700px), (max-height: 500px) {
+  .tournament { padding: 10px 12px 12px; gap: 8px; }
+  .round-title h2 { font-size: 1.1rem; }
+  .notice { grid-column: 1 / -1; justify-self: center; text-align: center; }
+
+  .tabs { display: flex; }
+
+  .battle-grid.tabbed[data-count] {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+  }
+  .battle-grid.tabbed[data-count] .battle-cell:nth-child(n) {
+    grid-area: 1 / 1;
+    justify-content: center;
+    align-items: center;
+  }
+  .battle-grid.tabbed .battle-cell:not(.is-selected) {
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  .bottombar { gap: 8px; }
+  .nav-buttons { width: 100%; }
+  .nav-buttons .btn-secondary { flex: 1; padding: 10px 6px; }
+  .jump-form { width: 100%; justify-content: center; }
 }
 
-.arrow-btn:hover img {
-  transform: scale(1.2);
+/* Pantallas bajas (móvil apaisado): cabecera y pie de tarjeta más compactos para dejar sitio al vídeo */
+@media (max-height: 500px) {
+  .tournament { padding: 6px 12px 8px; gap: 6px; }
+  .battle-grid { --head-h: 28px; --foot-h: 42px; }
+  .vote-btn { height: 30px; }
+  .tab { height: 32px; }
+  .nav-buttons .btn-secondary { padding: 7px 6px; }
+  .bottombar { gap: 6px 16px; }
+  .jump-form { width: auto; }
 }
 
-/* Botón de inicio arriba a la izquierda */
-.home-btn {
-  position: absolute;
-  top: 10px;
-  left: 10px;
-  background: none;
-  border: none;
-  cursor: pointer;
-}
-
-.home-btn img {
-  width: 40px;
-  height: 40px;
+/* Apaisado: botones y "ir a la posición" en una sola fila para dejar más sitio al vídeo */
+@media (max-height: 500px) and (min-width: 560px) {
+  .bottombar { flex-wrap: nowrap; }
+  .nav-buttons { width: auto; }
+  .nav-buttons .btn-secondary { flex: none; padding: 7px 14px; }
 }

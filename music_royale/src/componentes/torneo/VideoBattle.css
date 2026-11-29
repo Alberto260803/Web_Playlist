@@ -1,15 +1,26 @@
-.video-container {
+/* El vídeo ocupa todo el ancho de la tarjeta y mantiene SIEMPRE 16:9.
+   El iframe va posicionado encima (absolute dentro de su caja), así que nunca puede
+   alterar la altura de la caja. */
+.video-area {
+  position: relative;
+  flex-shrink: 0;
   width: 100%;
-  height: 250px;
+  aspect-ratio: 16 / 9;
+  min-height: 0;
   background: #000;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  overflow: hidden;
+}
+
+.video-container {
+  position: absolute;
+  inset: 0;
 }
 
 .video-container iframe {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   border: none;
-  border-radius: 0;
+  display: block;
 }

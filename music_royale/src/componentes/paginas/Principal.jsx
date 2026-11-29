@@ -1,46 +1,106 @@
 import { useState } from 'react';
 import './Principal.css';
 import PlaylistSelector from '../principal/PlaylistSelector.jsx';
+import ModeSelector from '../principal/ModeSelector.jsx';
 import Tournament from '../principal/Tournament.jsx';
 import Result from '../principal/Result.jsx';
 import { useTournament } from '../contextos/TournamentContext.jsx';
+import { PRESETS } from '../utils/presets.js';
+import { extractPlaylistId } from '../utils/youtube.js';
 
 const Principal = () => {
-  const { winner, finished, playlists, setPlaylists } = useTournament();
+  const { finished, playlists, setPlaylists, setSettings } = useTournament();
+  const started = playlists.length >= 2;
 
-  const defaultPlaylists = [
-    "https://youtube.com/playlist?list=PL2-kZmhCWZJMB2f1o7qjdV-3e0AmZmDY9&si=PWGHMf3gid5eSMB_", // 2022
-    "https://youtube.com/playlist?list=PL2-kZmhCWZJNHb0Ad0YX_ne_jQEssJJpr&si=sHga5DaNCRawRK2Z", // 2023
-    "https://youtube.com/playlist?list=PL2-kZmhCWZJM6iTtJ9Vfwqa5dKswj4i0C&si=8PGeOYzsQrW38jCt", // 2024
-    "https://youtube.com/playlist?list=PL2-kZmhCWZJM--BPsJplELJLT2Np430QR&si=yKrGOAqlSQSKXvq9"  // 2025
-  ];
+  // Pasos: 'source' (elegir botón o personalizada) -> 'playlists' (solo personalizada) -> 'mode'
+  const [step, setStep] = useState('source');
+  const [preset, setPreset] = useState(null); // preset elegido (null = personalizada)
+  const [draft, setDraft] = useState(null);   // { count, entries } de la personalizada
 
-  const fillDefaultPlaylists = () => {
-    setPlaylists(defaultPlaylists);
+  const choosePreset = (p) => {
+    const bad = p.playlists.find((pl) => !extractPlaylistId(pl.url));
+    if (bad) {
+      alert(`Falta una URL válida para "${bad.name}". Edítala en utils/presets.js`);
+      return;
+    }
+    setPreset(p);
+    setStep('mode');
   };
 
+  const chooseCustom = () => {
+    setPreset(null);
+    setStep('playlists');
+  };
+
+  const handlePlaylistsNext = (data) => {
+    setDraft(data);
+    setStep('mode');
+  };
+
+  const handleStart = ({ mode, matches }) => {
+    const list = preset
+      ? preset.playlists
+      : draft.entries
+          .slice(0, draft.count)
+          .map((en) => ({ url: en.url.trim(), name: en.name.trim() }));
+
+    setSettings({ mode, matches });
+    setPlaylists(list);
+    setStep('source');
+    setPreset(null);
+  };
 
   return (
     <div className="principal">
-      <header className="header">
-        <h1>MUSIC ROYALE</h1>
-        <p>Selecciona tus 4 playlists anuales y descubre qué año gana.</p>
-        {!winner && !finished && playlists.length === 0 && (
-          <button className="auto-fill-btn" onClick={fillDefaultPlaylists}>
-            Usar mis playlists por defecto
-          </button>
-        )}
-      </header>
+      {!started && (
+        <main className="wizard">
+          {step === 'source' && (
+            <div className="wizard-panel">
+              <h1 className="app-title">Music Royale</h1>
+              <p className="app-subtitle">Enfrenta tus playlists canción contra canción.</p>
 
-      {!winner && !finished && playlists.length < 4 && (
-        <PlaylistSelector setPlaylists={setPlaylists} />
+              <ul className="menu">
+                {PRESETS.map((p) => (
+                  <li key={p.id}>
+                    <button className="menu-item" onClick={() => choosePreset(p)}>
+                      <span>{p.label}</span>
+                      <span className="menu-arrow">→</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+
+              <ul className="menu">
+                <li>
+                  <button className="menu-item" onClick={chooseCustom}>
+                    <span>Crear una batalla</span>
+                    <span className="menu-arrow">→</span>
+                  </button>
+                </li>
+              </ul>
+            </div>
+          )}
+
+          {step === 'playlists' && (
+            <PlaylistSelector
+              initial={draft}
+              onBack={() => setStep('source')}
+              onNext={handlePlaylistsNext}
+            />
+          )}
+
+          {step === 'mode' && (
+            <ModeSelector
+              kicker={preset ? preset.label : 'Paso 2 de 2'}
+              onBack={() => setStep(preset ? 'source' : 'playlists')}
+              onStart={handleStart}
+            />
+          )}
+        </main>
       )}
 
-      {!winner && !finished && playlists.length === 4 && (
-        <Tournament playlists={playlists} />
-      )}
-
-      {finished && <Result winner={winner} />}
+      {started && !finished && <Tournament playlists={playlists} />}
+      {started && finished && <Result />}
     </div>
   );
 };

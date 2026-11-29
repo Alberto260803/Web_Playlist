@@ -1,84 +1,94 @@
 .result {
-  margin-top: 50px;
-  text-align: center;
-  position: relative; /* necesario para posicionar el botón dentro */
-}
-
-.result h2 {
-  font-size: 2rem;
-  color: #ffd700;
-}
-
-.result p {
-  font-size: 1.5rem;
-  margin-top: 20px;
-}
-
-/* igual que Tournament */
-.battle-grid {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 25px;
+  flex: 1;
+  min-height: 0;
   width: 100%;
-  margin-top: 30px;
-}
-
-.battle-item {
-  background: #1e1e1e;
-  border-radius: 10px;
-  overflow: hidden;
-  box-shadow: 0 6px 16px rgba(0,0,0,0.3);
+  max-width: 1500px;
+  margin: 0 auto;
+  padding: 14px 20px 16px;
   display: flex;
   flex-direction: column;
+  gap: 10px;
+  text-align: center;
+  overflow-y: auto; /* solo por seguridad si la ventana es muy baja */
 }
 
-.battle-item h3 {
-  background: #ff4757;
-  color: #fff;
-  padding: 10px;
-  font-size: 1.5rem;
-  margin: 0;
-}
+/* Empate (la rejilla y las tarjetas usan los estilos de Tournament.css) */
+.result-sub { flex-shrink: 0; color: var(--muted); font-size: 0.95rem; }
 
-.battle-item button {
-  background: #2ed573;
-  border: none;
-  color: #fff;
-  padding: 10px;
-  font-size: 1.1rem;
-  margin: 10px;
-  border-radius: 6px;
-  cursor: pointer;
-}
-
-.battle-item button:hover {
-  background: #1eae60;
-}
-
-/* Bloques sin vídeo con altura fija */
-.empty-slot {
+/* Tarjeta de ganadora (se encoge un poco si la ventana es baja) */
+.winner-card {
+  flex-shrink: 0;
   width: 100%;
-  height: 330px;
-  background: #000;
-  display: flex;
+  max-width: 560px;
+  margin: auto auto 0;
+  padding: clamp(12px, 3vh, 28px) 24px;
+  border-radius: 16px;
+  background: var(--surface);
+  border: 2px solid var(--gold);
+}
+
+.trophy { font-size: clamp(2rem, 6vh, 3rem); line-height: 1; }
+
+.winner-label {
+  display: block;
+  margin-top: 8px;
+  color: var(--gold);
+  text-transform: uppercase;
+  letter-spacing: 0.2em;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.winner-name {
+  margin: 6px 0;
+  font-size: clamp(1.4rem, 4vh, 2.4rem);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.winner-score { color: var(--muted); font-size: 1rem; }
+
+/* Clasificación */
+.ranking {
+  flex-shrink: 0;
+  width: 100%;
+  max-width: 560px;
+  margin: 0 auto;
+  padding: clamp(8px, 2vh, 16px) 20px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  text-align: left;
+}
+.ranking h3 { margin-bottom: 6px; font-size: 1rem; }
+
+.rank-row {
+  display: grid;
+  grid-template-columns: 24px minmax(80px, 160px) 1fr 36px;
+  gap: 12px;
   align-items: center;
+  padding: clamp(2px, 0.6vh, 5px) 0;
+}
+
+.rank-pos { color: var(--muted); font-weight: 700; }
+.rank-name { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rank-score { text-align: right; font-weight: 700; }
+
+.rank-bar { height: 10px; background: var(--surface-2); border-radius: 999px; overflow: hidden; }
+.rank-fill { height: 100%; background: var(--pl); border-radius: 999px; transition: width 0.6s ease; }
+
+.rank-row.is-winner .rank-name,
+.rank-row.is-winner .rank-pos { color: var(--gold); }
+
+.result-actions {
+  flex-shrink: 0;
+  display: flex;
+  gap: 12px;
   justify-content: center;
-  font-size: 1.4rem;
-  color: #ccc;
-  font-style: italic;
+  flex-wrap: wrap;
+  margin: 0 auto auto;
 }
 
-/* Botón de inicio arriba a la izquierda */
-.home-btn {
-  position: absolute;
-  top: 10px;
-  left: 10px;
-  background: none;
-  border: none;
-  cursor: pointer;
-}
-
-.home-btn img {
-  width: 40px;
-  height: 40px;
+@media (max-width: 700px), (max-height: 500px) {
+  .result { padding: 8px 12px 10px; gap: 8px; }
 }

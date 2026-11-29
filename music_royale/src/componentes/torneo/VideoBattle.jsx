@@ -1,61 +1,97 @@
 import { useEffect, useRef } from 'react';
 import { useTournament } from '../contextos/TournamentContext.jsx';
+import { loadYouTubeApi } from '../utils/youtube.js';
 import './VideoBattle.css';
 
+const PLAYING = 1; // YT.PlayerState.PLAYING
+
 const VideoBattle = ({ videoId, index }) => {
-  const { activeIndex } = useTournament();
+  const { activeIndex, activateIndex } = useTournament();
+  const wantPlayRef = useRef(false);
+  const containerRef = useRef(null);
   const playerRef = useRef(null);
   const readyRef = useRef(false);
+  const videoIdRef = useRef(videoId);
+  const initialIdRef = useRef(videoId);
+  const indexRef = useRef(index);
+  const activateRef = useRef(activateIndex);
 
   useEffect(() => {
-    if (!window.YT) {
-      const tag = document.createElement('script');
-      tag.src = "https://www.youtube.com/iframe_api";
-      document.body.appendChild(tag);
-    }
+    indexRef.current = index;
+    activateRef.current = activateIndex;
+  }, [index, activateIndex]);
 
-    const createPlayer = () => {
-      if (window.YT && window.YT.Player) {
-        if (!playerRef.current) {
-          playerRef.current = new window.YT.Player(`player-${index}`, {
-            videoId,
-            playerVars: { autoplay: 0, mute: 1, enablejsapi: 1 },
-            events: {
-              onReady: (event) => {
-                readyRef.current = true;
-                event.target.mute();
-                event.target.setVolume(50);
-              }
+  // Crear el reproductor (una vez por componente)
+  useEffect(() => {
+    let cancelled = false;
+    const container = containerRef.current;
+
+    loadYouTubeApi().then((YT) => {
+      if (cancelled || !container) return;
+      const target = document.createElement('div');
+      container.appendChild(target);
+
+      playerRef.current = new YT.Player(target, {
+        videoId: initialIdRef.current,
+        playerVars: { autoplay: 0, mute: 1, enablejsapi: 1, playsinline: 1 },
+        events: {
+          onReady: (event) => {
+            readyRef.current = true;
+            event.target.mute();
+            event.target.setVolume(50);
+            // Si ya se había pedido reproducir este vídeo antes de que estuviera listo
+            if (wantPlayRef.current) {
+              event.target.unMute();
+              event.target.playVideo();
             }
+            // Si el vídeo cambió mientras el reproductor se estaba creando
+            if (videoIdRef.current !== initialIdRef.current) {
+              event.target.cueVideoById(videoIdRef.current);
+            }
+          },
+          // Cuando este vídeo empieza a sonar (le das a play tú, con el dedo o el ratón),
+          // pasa a ser el "activo" y los demás se pausan solos
+          onStateChange: (event) => {
+            if (event.data === PLAYING) activateRef.current(indexRef.current);
+          },
+        },
+      });
+    });
 
-          });
-        } else if (readyRef.current) {
-          playerRef.current.cueVideoById(videoId);
-        }
-      }
+    return () => {
+      cancelled = true;
+      readyRef.current = false;
+      playerRef.current?.destroy?.();
+      playerRef.current = null;
+      if (container) container.innerHTML = '';
     };
+  }, []);
 
-    window.onYouTubeIframeAPIReady = createPlayer;
-    if (window.YT && window.YT.Player) createPlayer();
-  }, [videoId, index]);
-
+  // Cambiar de vídeo cuando cambia el enfrentamiento
   useEffect(() => {
+    videoIdRef.current = videoId;
     if (readyRef.current && playerRef.current) {
-      if (activeIndex === index) {
-        playerRef.current.unMute();
-        playerRef.current.setVolume(50); // asegurar volumen al activar
-        playerRef.current.playVideo();
-      } else {
-        playerRef.current.pauseVideo();
-        playerRef.current.mute();
-      }
+      playerRef.current.cueVideoById(videoId);
+    }
+  }, [videoId]);
+
+  // Solo suena el activo; el resto se pausa y se silencia
+  useEffect(() => {
+    wantPlayRef.current = activeIndex === index;
+    if (!readyRef.current || !playerRef.current) return;
+    if (activeIndex === index) {
+      playerRef.current.unMute();
+      playerRef.current.setVolume(50);
+      playerRef.current.playVideo();
+    } else {
+      playerRef.current.pauseVideo();
+      playerRef.current.mute();
     }
   }, [activeIndex, index]);
 
-
   return (
-    <div className="video-container">
-      <div id={`player-${index}`}></div>
+    <div className="video-area">
+      <div className="video-container" ref={containerRef} />
     </div>
   );
 };

@@ -1,41 +1,25 @@
-.playlist-selector {
-  margin-top: 40px;
+.entries { display: flex; flex-direction: column; gap: 10px; }
+
+.entry {
+  display: grid;
+  grid-template-columns: 20px 1fr 190px;
+  gap: 10px;
+  align-items: center;
 }
 
-.playlist-selector h2 {
-  margin-bottom: 20px;
-  color: #ffd700;
-  font-size: 1.6rem;
+.entry-num { color: var(--muted); font-size: 0.9rem; text-align: right; }
+
+@media (max-width: 640px) {
+  .entries { gap: 8px; }
+  .entry { grid-template-columns: 16px minmax(0, 1fr) minmax(0, 36%); gap: 6px; }
 }
 
-.playlist-selector form {
-  display: flex;
-  flex-direction: column;   /* una debajo de otra */
-  gap: 15px;
-  width: 100%;
-  max-width: 600px;
-  margin: 0 auto;
+/* Pantallas bajas: "Cantidad" en una línea; en apaisado, además, entradas en 2 columnas */
+@media (max-height: 600px) {
+  .field-inline { display: flex; align-items: center; gap: 12px; }
+  .field-inline .field-label { margin-bottom: 0; }
 }
 
-.playlist-selector input {
-  padding: 12px;
-  border-radius: 6px;
-  border: none;
-  font-size: 1rem;
-  width: 100%;
-}
-
-.playlist-selector button {
-  padding: 14px;
-  background: #ffd700;
-  border: none;
-  border-radius: 6px;
-  font-weight: bold;
-  font-size: 1.2rem;
-  cursor: pointer;
-  margin-top: 10px;
-}
-
-.playlist-selector button:hover {
-  background: #ffae00;
+@media (max-height: 520px) and (min-width: 560px) {
+  .entries { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 16px; }
 }

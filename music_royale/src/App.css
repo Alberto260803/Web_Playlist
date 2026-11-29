@@ -1,14 +1,83 @@
+:root {
+  --bg: #141414;
+  --surface: #1c1c1c;
+  --surface-2: #262626;
+  --border: #333333;
+  --text: #ececec;
+  --muted: #8a8a8a;
+  --gold: #d9a441;
+  --green: #3d9a5f;
+  --radius: 8px;
+
+  /* 100dvh si el navegador lo soporta (móviles), si no 100vh */
+  --vh: 100vh;
+}
+
+@supports (height: 100dvh) {
+  :root { --vh: 100dvh; }
+}
+
 * {
   margin: 0;
   padding: 0;
   box-sizing: border-box;
 }
 
-/* Fondo global */
 html, body {
   width: 100%;
-  height: 100%;
-  background: linear-gradient(135deg, #1e1e2f, #3a3a5f);
-  font-family: 'Arial', sans-serif;
+  min-height: 100%;
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
   overflow-x: hidden;
 }
+
+button { font-family: inherit; cursor: pointer; }
+button:disabled { opacity: 0.4; cursor: not-allowed; }
+
+/* Botones compartidos */
+.btn-primary {
+  background: var(--text);
+  color: var(--bg);
+  border: none;
+  border-radius: 6px;
+  padding: 11px 24px;
+  font-size: 0.95rem;
+  font-weight: 600;
+  transition: opacity 0.15s ease;
+}
+.btn-primary:hover:not(:disabled) { opacity: 0.85; }
+
+.btn-secondary {
+  background: transparent;
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 10px 20px;
+  font-size: 0.95rem;
+  font-weight: 500;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+.btn-secondary:hover:not(:disabled) { background: var(--surface-2); border-color: #4a4a4a; }
+
+.home-btn {
+  position: absolute;
+  top: 0;
+  left: 0;
+  background: transparent;
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 8px 14px;
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+.home-btn:hover { background: var(--surface-2); }
+
+/* Un color por playlist (se usa con data-idx="0..5") */
+[data-idx="0"] { --pl: #8b5cf6; }
+[data-idx="1"] { --pl: #ec4899; }
+[data-idx="2"] { --pl: #06b6d4; }
+[data-idx="3"] { --pl: #f59e0b; }
+[data-idx="4"] { --pl: #22c55e; }
+[data-idx="5"] { --pl: #ef4444; }
