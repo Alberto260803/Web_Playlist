@@ -9,11 +9,11 @@ export const PRESETS = [
     playlists: [
       {
         name: 'Recap 2025',
-        url: 'https://youtube.com/playlist?list=PL2-kZmhCWZJM--BPsJplELJLT2Np430QR',
+        url: 'https://youtube.com/playlist?list=PL2-kZmhCWZJM--BPsJplELJLT2Np430QR&si=0wXznu1cb8OAV4md',
       },
       {
         name: 'Recap 2026',
-        url: 'https://youtube.com/playlist?list=PLPqAJ_nkEil4&si=mTGWL6d5ynpEf62p',
+        url: 'https://youtube.com/playlist?list=PLPqAJ_nkEil4&si=3YW0xRb7Az1bjyPTp',
       },
     ],
   },
@@ -23,10 +23,10 @@ export const PRESETS = [
     mode: 'positions',
     matches: 20,
     playlists: [
-      { name: '2022', url: 'https://youtube.com/playlist?list=PL2-kZmhCWZJMB2f1o7qjdV-3e0AmZmDY9' },
-      { name: '2023', url: 'https://youtube.com/playlist?list=PL2-kZmhCWZJNHb0Ad0YX_ne_jQEssJJpr' },
-      { name: '2024', url: 'https://youtube.com/playlist?list=PL2-kZmhCWZJM6iTtJ9Vfwqa5dKswj4i0C' },
-      { name: '2025', url: 'https://youtube.com/playlist?list=PL2-kZmhCWZJM--BPsJplELJLT2Np430QR' },
+      { name: '2022', url: 'https://youtube.com/playlist?list=PL2-kZmhCWZJMB2f1o7qjdV-3e0AmZmDY9&si=OevBJf71LivSBsr1' },
+      { name: '2023', url: 'https://youtube.com/playlist?list=PL2-kZmhCWZJNHb0Ad0YX_ne_jQEssJJpr&si=KEVNTn6Fvt0aXXPV' },
+      { name: '2024', url: 'https://youtube.com/playlist?list=PL2-kZmhCWZJM6iTtJ9Vfwqa5dKswj4i0C&si=Ra-qRDQtXbrRtlNe' },
+      { name: '2025', url: 'https://youtube.com/playlist?list=PL2-kZmhCWZJM--BPsJplELJLT2Np430QR&si=0wXznu1cb8OAV4md' },
     ],
   },
 ];
