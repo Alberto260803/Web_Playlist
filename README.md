@@ -1,71 +1,67 @@
-## 🎵 Music Royale
+# Music Royale
 
-Este proyecto es una aplicación web simple construida con **React** que simula un torneo musical para determinar qué año (o qué playlist) es el **mejor musicalmente**, basándose en la votación del usuario.
+Una web para enfrentar playlists de YouTube canción contra canción y ver cuál gana. La empecé para comparar mis recaps de YouTube Music de cada año (2022, 2023, 2024, 2025...) y por el camino le he ido añadiendo cosas.
 
-Nació como una herramienta personal para enfrentar los **"Recaps" musicales de YouTube Music** de distintos años. A pesar de que estos recaps originalmente contienen **100 canciones**, es común que, debido a vídeos no disponibles o privados, la **API de YouTube** solo pueda leer un número reducido de ellas. Es por ello que algunas playlists han sido ajustadas.
+Está hecha con React y Vite y usa la API de YouTube Data v3. No hay servidor: todo ocurre en el navegador.
 
----
+## Cómo se juega
 
-### ✨ Funcionalidad Actual (MVP)
+Eliges entre 2 y 6 playlists (pegando las URLs o con uno de los botones de recaps que tengo preparados), eliges un modo y empiezas. En cada enfrentamiento sale una canción de cada playlist: las escuchas y votas la que más te guste. Al final gana la playlist con más votos.
 
-La aplicación implementa la lógica central del torneo, enfrentando un conjunto fijo de cuatro playlists, que inicialmente corresponden a los años: **2022, 2023, 2024 y 2025**.
+Si no le pones nombre a una playlist, usa el título que tiene en YouTube.
 
-* **Carga Rápida de Recaps:** Incluye un **botón** para cargar mis playlists predefinidas (mis Recaps), evitando tener que pegar las URLs manualmente.
-* **Enfrentamiento Posicional:** El torneo se basa en la **posición** dentro de la playlist. Las playlists con más canciones (o menos "errores" en el Recap original) tienen más enfrentamientos. Por ejemplo, si la playlist más larga tiene 96 canciones, el torneo comenzará en la posición 96. El resto de playlists participan a partir de las posiciones en las que tienen canciones disponibles.
-* **Mecanismo de Votación:** El usuario vota por la canción (y, por extensión, la playlist del año) que considera "mejor" en cada enfrentamiento posicional.
-* **Determinación del Ganador:** Al finalizar la votación, se muestra el año (playlist) ganador.
-* **Desempate Inteligente:** Si dos o más años (playlists) terminan empatados en la final, la aplicación elige una **canción aleatoria** de las playlists empatadas. El usuario debe elegir qué canción le gusta más, y esta decisión final resuelve el empate.
+### Modos
 
----
+**Por posiciones.** Enfrenta puesto contra puesto, empezando por el último. Si la playlist más larga tiene 96 canciones, el torneo arranca en la posición 96 y las más cortas entran cuando les toca. Está pensado para los recaps, donde la posición es lo que importa.
 
-### 🚀 Uso y Configuración Local
+**Aleatorio.** Tú eliges cuántos enfrentamientos quieres y salen canciones al azar de cada playlist. No se repite ninguna canción en toda la batalla, ni por ID ni por título (tengo playlists con canciones duplicadas). Si pides más enfrentamientos de los que dan las playlists, hace los que pueda y te avisa.
 
-Para que la aplicación funcione correctamente, es **imprescindible** obtener y configurar una clave de la API de YouTube.
+### Mientras juegas
 
-#### 1. Obtener la API Key
+- **Votar** suma un punto a esa playlist. **NS/NC** pasa al siguiente sin dárselo a nadie y **Saltar** avanza sin tocar el voto que ya hubiera.
+- Puedes volver atrás y cambiar un voto: se resta de la playlist anterior y se suma a la nueva.
+- Hay un campo para ir directamente a una posición (o a un enfrentamiento, en modo aleatorio).
+- Si termina en empate, se elige una canción al azar de cada playlist empatada y tú decides cuál te gusta más.
+- En ordenador, la canción suena al pasar el ratón por encima de su tarjeta. En móvil o ventanas estrechas se ve una playlist cada vez, con pestañas para cambiar de una a otra.
+- La pantalla se adapta al tamaño de la ventana y no tiene scroll.
 
-1.  Dirígete a la **Google Cloud Console**.
-2.  Crea un nuevo proyecto y habilita la **YouTube Data API v3**.
-3.  Genera una **API Key** para tu proyecto.
+## Cosas a tener en cuenta
 
-#### 2. Configurar la Aplicación
+Los recaps de YouTube Music tienen 100 canciones, pero la API a veces solo devuelve unas 96 porque algunos vídeos ya no están disponibles. Por eso las playlists pueden tener longitudes distintas.
 
-1.  Clona este repositorio.
-2.  Crea un fichero de variables de entorno (.env) y pon tu API Key:
+En modo aleatorio se descartan de entrada los vídeos borrados, privados o con la inserción desactivada, y si alguno falla al cargarse en pleno enfrentamiento se cambia por otro de la misma playlist. En modo posiciones no se quitan, porque eso movería las posiciones, así que puede salir alguno que no se reproduzca.
 
-    ```javascript
-    VITE_YOUTUBE_API_KEY="TU_API_KEY" // Sustituye por tu API key.
-    ```
+Solo funciona con playlists públicas o no listadas.
 
-#### 3. Ejecutar el Proyecto
+## Ejecutarlo en local
 
-Instala las dependencias y ejecuta la aplicación:
+Necesitas una API key de YouTube:
+
+1. Entra en la Google Cloud Console y crea un proyecto.
+2. Activa la YouTube Data API v3.
+3. Crea una API key.
+
+Luego, en la carpeta `music_royale`, crea un archivo `.env` con tu clave:
+
+```
+VITE_YOUTUBE_API_KEY=tu_clave
+```
+
+e instala y arranca:
 
 ```bash
 npm install
 npm run dev
 ```
 
----
+La clave acaba incluida en el JavaScript que se publica, así que si lo despliegas restríngela en la Cloud Console a tu dominio (referentes HTTP) y a la YouTube Data API.
 
-### 🚧 Potencial y Desarrollo Futuro
+## Despliegue
 
-El objetivo de este proyecto es ser la base de una herramienta de comparación de playlists totalmente flexible y comunitaria. Las siguientes características están planeadas para futuras iteraciones:
+`npm run deploy` construye el proyecto y lo sube a GitHub Pages. La ruta base está en `vite.config.js` (`/Web_Playlist/`); si lo publicas en otro sitio, cámbiala.
 
-* **Gestión de Configuraciones (UX):** Crear una pantalla u opción que permita al usuario **guardar una configuración** de playlists para no tener que copiar y pegar URLs a cada rato.
-* **Comunidad de Torneos:** Permitir que los usuarios **suban sus configuraciones** de playlists para que otros usuarios las carguen y hagan el torneo creado por la comunidad.
-* **Número de Playlists Flexible:** Permitir al usuario introducir **cualquier número** de playlists (2, 3, 5 o más) sin limitarse a las cuatro actuales.
-* **Selección de playlist dinámica:** Desvincular el torneo de los años 2022-2025 predefinidos, permitiendo la comparación de **cualquier año o tema** que el usuario defina.
-* **Estructura de Torneo Personalizable:**
-    * **Eliminación por Posición:** Mantener la lógica actual de enfrentamiento posicional.
-    * **Enfrentamiento Aleatorio:** Implementar un modo de torneo donde los enfrentamientos iniciales y la estructura sean **totalmente aleatorios**, y el usuario pueda elegir cuántas rondas de enfrentamiento quiere generar.
+## Pendiente
 
----
-
-### 🛠️ Tecnología
-
-* **Frontend:** React
-* **API:** YouTube Data API v3
-* **Estilos:** CSS
-
-**Este es un proyecto en desarrollo. El código actual implementa la funcionalidad básica esperada, y está previsto seguir añadiendo características en el futuro.**
+- Guardar configuraciones de playlists para no andar pegando URLs cada vez.
+- Poder compartir esas configuraciones con otra gente.
+- Spotify: lo he mirado y de momento lo descarto. La API solo deja leer playlists propias, pide Premium para desarrolladores y el reproductor embebido solo reproduce canciones completas con la sesión iniciada.
