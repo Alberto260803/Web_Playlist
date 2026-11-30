@@ -9,14 +9,14 @@ const Result = () => {
   const {
     names, scores, rounds, videosByPlaylist,
     winner, tieIndices, wonByTiebreak,
-    finalizeWinner, activateIndex, hoverIndex, goHome, rematch,
+    finalizeWinner, activateIndex, hoverIndex, getBrokenIds, goHome, rematch,
   } = useTournament();
 
   const [selected, setSelected] = useState(0); // pestaña visible en pantallas estrechas
 
   // Las canciones del desempate se eligen una sola vez, al entrar
   const [tieSongs] = useState(() =>
-    tieIndices.length > 1 ? pickTieBreakSongs(videosByPlaylist, tieIndices, rounds) : {}
+    tieIndices.length > 1 ? pickTieBreakSongs(videosByPlaylist, tieIndices, rounds, getBrokenIds()) : {}
   );
 
   // ---------- EMPATE ----------

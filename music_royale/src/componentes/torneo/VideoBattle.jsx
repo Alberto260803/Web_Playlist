@@ -5,7 +5,10 @@ import './VideoBattle.css';
 
 const PLAYING = 1; // YT.PlayerState.PLAYING
 
-const VideoBattle = ({ videoId, index }) => {
+// Errores de YouTube que significan "este vídeo no se puede reproducir aquí"
+const UNPLAYABLE_ERRORS = [2, 100, 101, 150];
+
+const VideoBattle = ({ videoId, index, onUnavailable }) => {
   const { activeIndex, activateIndex } = useTournament();
   const wantPlayRef = useRef(false);
   const containerRef = useRef(null);
@@ -15,11 +18,13 @@ const VideoBattle = ({ videoId, index }) => {
   const initialIdRef = useRef(videoId);
   const indexRef = useRef(index);
   const activateRef = useRef(activateIndex);
+  const unavailableRef = useRef(onUnavailable);
 
   useEffect(() => {
     indexRef.current = index;
     activateRef.current = activateIndex;
-  }, [index, activateIndex]);
+    unavailableRef.current = onUnavailable;
+  }, [index, activateIndex, onUnavailable]);
 
   // Crear el reproductor (una vez por componente)
   useEffect(() => {
@@ -53,6 +58,10 @@ const VideoBattle = ({ videoId, index }) => {
           // pasa a ser el "activo" y los demás se pausan solos
           onStateChange: (event) => {
             if (event.data === PLAYING) activateRef.current(indexRef.current);
+          },
+          // El vídeo no se puede reproducir: avisamos para que se sustituya por otro
+          onError: (event) => {
+            if (UNPLAYABLE_ERRORS.includes(event.data)) unavailableRef.current?.();
           },
         },
       });

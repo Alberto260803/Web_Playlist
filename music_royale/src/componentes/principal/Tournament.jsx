@@ -1,7 +1,14 @@
 import { useEffect, useState } from 'react';
 import VideoBattle from '../torneo/VideoBattle.jsx';
 import CardTabs from './CardTabs.jsx';
-import { fetchPlaylistVideos, fetchPlaylistTitle, extractPlaylistId } from '../utils/youtube.js';
+import {
+  fetchPlaylistVideos,
+  fetchPlaylistTitle,
+  extractPlaylistId,
+  fetchPlayableIds,
+  YouTubeError,
+  describeYouTubeError,
+} from '../utils/youtube.js';
 import { buildPositionRounds, buildRandomRounds } from '../utils/rounds.js';
 import './Tournament.css';
 import { useTournament } from '../contextos/TournamentContext.jsx';
@@ -9,7 +16,7 @@ import { useTournament } from '../contextos/TournamentContext.jsx';
 const Tournament = ({ playlists }) => {
   const {
     settings, names, rounds, roundIndex, votes, scores,
-    activateIndex, hoverIndex, startTournament, vote, next, back, goTo, goHome,
+    activateIndex, hoverIndex, startTournament, replaceSong, vote, next, back, goTo, goHome,
   } = useTournament();
 
   const [error, setError] = useState(null);
@@ -23,21 +30,41 @@ const Tournament = ({ playlists }) => {
     let cancelled = false;
 
     const load = async () => {
-      const infos = await Promise.all(
-        playlists.map(async (pl, i) => {
-          const id = extractPlaylistId(pl.url);
-          const [videos, title] = await Promise.all([
-            fetchPlaylistVideos(id, apiKey),
-            pl.name ? Promise.resolve(null) : fetchPlaylistTitle(id, apiKey),
-          ]);
-          return { videos, name: pl.name || title || `Playlist ${i + 1}` };
-        })
-      );
+      let infos;
+      try {
+        infos = await Promise.all(
+          playlists.map(async (pl, i) => {
+            const id = extractPlaylistId(pl.url);
+            const [allVideos, title] = await Promise.all([
+              fetchPlaylistVideos(id, apiKey),
+              pl.name ? Promise.resolve(null) : fetchPlaylistTitle(id, apiKey),
+            ]);
+
+            // En modo aleatorio descartamos de antemano lo que no se puede reproducir.
+            // (En modo posiciones no: quitar canciones desplazaría las posiciones.)
+            let videos = allVideos;
+            if (settings.mode === 'random') {
+              const playable = await fetchPlayableIds(allVideos.map((v) => v.id), apiKey);
+              if (playable) videos = allVideos.filter((v) => playable.has(v.id));
+            }
+
+            return { videos, name: pl.name || title || `Playlist ${i + 1}` };
+          })
+        );
+      } catch (err) {
+        if (cancelled) return;
+        setError(
+          err instanceof YouTubeError
+            ? describeYouTubeError(err)
+            : 'Ha ocurrido un error inesperado al cargar las playlists.'
+        );
+        return;
+      }
       if (cancelled) return;
 
       const emptyIndex = infos.findIndex((info) => info.videos.length === 0);
       if (emptyIndex !== -1) {
-        setError(`No se pudieron cargar canciones de "${infos[emptyIndex].name}". ¿Es privada o la URL es incorrecta?`);
+        setError(`La playlist "${infos[emptyIndex].name}" no tiene ninguna canción que se pueda usar.`);
         return;
       }
 
@@ -141,7 +168,11 @@ const Tournament = ({ playlists }) => {
               <h3>{names[index]}</h3>
               {song ? (
                 <>
-                  <VideoBattle videoId={song.id} index={index} />
+                  <VideoBattle
+                    videoId={song.id}
+                    index={index}
+                    onUnavailable={() => replaceSong(roundIndex, index)}
+                  />
                   <div className="card-footer">
                     <button className="vote-btn" onClick={() => vote(index)}>Votar</button>
                     <span className="vote-counter">Votos: {scores[index]}</span>

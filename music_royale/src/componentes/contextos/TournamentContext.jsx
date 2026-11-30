@@ -1,4 +1,5 @@
-import { createContext, useContext, useState, useMemo, useCallback } from 'react';
+import { createContext, useContext, useState, useMemo, useCallback, useRef } from 'react';
+import { pickReplacement } from '../utils/rounds.js';
 
 const TournamentContext = createContext();
 
@@ -21,6 +22,7 @@ export const TournamentProvider = ({ children }) => {
   const [activeIndex, setActiveIndex] = useState(null);
   const [finished, setFinished] = useState(false);
   const [winnerIndex, setWinnerIndex] = useState(null);         // solo se usa si se decide en el desempate
+  const brokenRef = useRef(new Set());                            // IDs que han fallado al reproducirse
 
   const resetActive = useCallback(() => setActiveIndex(null), []);
   const activateIndex = useCallback((index) => setActiveIndex(index), []);
@@ -38,6 +40,7 @@ export const TournamentProvider = ({ children }) => {
     setActiveIndex(null);
     setFinished(false);
     setWinnerIndex(null);
+    brokenRef.current = new Set();
   }, []);
 
   const startTournament = useCallback((data) => {
@@ -72,6 +75,32 @@ export const TournamentProvider = ({ children }) => {
     setRoundIndex(index);
     return true;
   };
+
+  // Una canción no se puede reproducir (borrada, bloqueada, sin permiso de inserción...):
+  // en modo aleatorio se sustituye por otra de la misma playlist que no haya salido ya
+  const replaceSong = (roundPos, playlistIndex) => {
+    if (settings.mode !== 'random') return;
+    const bad = rounds[roundPos]?.songs[playlistIndex];
+    if (!bad) return;
+
+    brokenRef.current.add(bad.id);
+    const replacement = pickReplacement(
+      videosByPlaylist[playlistIndex],
+      rounds,
+      brokenRef.current,
+      roundPos
+    );
+
+    setRounds((prev) =>
+      prev.map((r, i) =>
+        i !== roundPos
+          ? r
+          : { ...r, songs: r.songs.map((s, j) => (j === playlistIndex ? replacement : s)) }
+      )
+    );
+  };
+
+  const getBrokenIds = () => brokenRef.current;
 
   // Guarda el voto de la ronda actual (si vuelves atrás y votas otra vez, se sustituye) y avanza
   const vote = (playlistIndex) => {
@@ -121,6 +150,7 @@ export const TournamentProvider = ({ children }) => {
         winner, tieIndices, wonByTiebreak,
         resetActive, activateIndex, hoverIndex,
         startTournament, vote, next, back, goTo,
+        replaceSong, getBrokenIds,
         finalizeWinner, goHome, rematch,
       }}
     >

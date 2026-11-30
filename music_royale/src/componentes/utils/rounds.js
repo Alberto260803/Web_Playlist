@@ -39,7 +39,7 @@ export const buildPositionRounds = (videosByPlaylist) => {
   const rounds = [];
   for (let pos = max; pos >= 1; pos--) {
     rounds.push({
-        number: pos,
+      number: pos,
       label: `Posición #${pos}`,
       songs: videosByPlaylist.map((videos) => videos[pos - 1] ?? null),
     });
@@ -99,10 +99,40 @@ export const buildRandomRounds = (videosByPlaylist, requested) => {
   }));
 };
 
+// ---------- SUSTITUCIÓN ----------
+// Busca otra canción de la playlist para reemplazar una que no se puede reproducir:
+// que no haya salido ya en la batalla (ni por ID ni por título) ni esté marcada como rota.
+// Devuelve null si no queda ninguna.
+export const pickReplacement = (list, rounds, brokenIds, roundPos) => {
+  const played = new Set();
+  rounds.forEach((round) =>
+    round.songs.forEach((song) => song && keysOf(song).forEach((k) => played.add(k)))
+  );
+
+  // Canciones que ya están en ESTE enfrentamiento (no queremos duplicarlas dentro del mismo)
+  const inThisRound = new Set();
+  rounds[roundPos]?.songs.forEach((song) =>
+    song && keysOf(song).forEach((k) => inThisRound.add(k))
+  );
+
+  const candidates = shuffle(
+    list.filter((v) => !isUnavailable(v) && !brokenIds.has(v.id))
+  );
+
+  return (
+    // 1º: una que no haya salido nunca
+    candidates.find((v) => !keysOf(v).some((k) => played.has(k))) ??
+    // 2º: una ya jugada en otra ronda, elegida al azar (la lista ya está barajada)
+    candidates.find((v) => !keysOf(v).some((k) => inThisRound.has(k))) ??
+    // 3º: ya no queda nada reproducible
+    null
+  );
+};
+
 // ---------- DESEMPATE ----------
 // Una canción por playlist empatada, sin repetirse entre ellas y, si se puede,
 // que no haya salido ya en la batalla
-export const pickTieBreakSongs = (videosByPlaylist, tieIndices, rounds) => {
+export const pickTieBreakSongs = (videosByPlaylist, tieIndices, rounds, brokenIds = new Set()) => {
   const alreadyPlayed = new Set();
   rounds.forEach((round) =>
     round.songs.forEach((song) => song && keysOf(song).forEach((k) => alreadyPlayed.add(k)))
@@ -112,7 +142,9 @@ export const pickTieBreakSongs = (videosByPlaylist, tieIndices, rounds) => {
   const result = {};
 
   tieIndices.forEach((i) => {
-    const candidates = shuffle(videosByPlaylist[i].filter((v) => !isUnavailable(v)));
+    const candidates = shuffle(
+      videosByPlaylist[i].filter((v) => !isUnavailable(v) && !brokenIds.has(v.id))
+    );
     const pick =
       candidates.find((v) => !keysOf(v).some((k) => used.has(k) || alreadyPlayed.has(k))) ??
       candidates.find((v) => !keysOf(v).some((k) => used.has(k)));
